@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+
+  # ── BACKEND ───────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: portmas_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: sqlite:///./port_mas_local.db
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PORT: 8080
+      PYTHONPATH: /app
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./config.json:/config.json
+      - ./.arhia_key.pem:/.arhia_key.pem
+      - ./logs:/app/logs
+      - sqlite_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ── FRONTEND ──────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: portmas_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+
+volumes:
+  sqlite_data:

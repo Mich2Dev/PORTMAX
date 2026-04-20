@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<!-- ==============================================================================
+     ARCHIVO: index.html — INTERFAZ PRINCIPAL DEL DASHBOARD PORT-MAS v3.0
+     CONTIENE: MAPA TÁCTICO MAPLIBRE, PANEL AGENTIC HUB, PANEL ATK TOWER,
+     SIDEBAR DE BARCOS Y ESTRUCTURA HTML COMPLETA DEL GOVERNANCE TACTICAL HUD
+     ============================================================================== -->
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>PORT-MAS v4.0 | Sistema de Gobernanza Portuaria</title>
+
+    <!-- Vendor -->
+    <link href="https://unpkg.com/maplibre-gl@^4.0.0/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/maplibre-gl@^4.0.0/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- App styles -->
+    <link rel="stylesheet" href="src/css/dashboard.css" />
+    <link rel="stylesheet" href="src/css/agents-panel.css" />
+    <link rel="stylesheet" href="src/css/atk-panel.css" />
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <header class="tactical-header">
+
+        <!-- ROW 1: siempre visible -->
+        <div class="header-row header-row-main">
+
+            <!-- Izquierda: hamburger + logo + filtros -->
+            <div class="header-left">
+                <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()">
+                    <i data-lucide="menu" style="width:16px"></i>
+                </button>
+
+                <!-- LOGO PORT-MAS — FARO -->
+                <div class="portmas-logo">
+                    <svg width="32" height="32" viewBox="0 0 56 56" fill="none">
+                        <circle class="logo-beacon-ring"   cx="28" cy="28" r="3" stroke="#00f2ff" stroke-width="1.5" fill="none" opacity="0"/>
+                        <circle class="logo-beacon-ring-2" cx="28" cy="28" r="3" stroke="#00f2ff" stroke-width="1"   fill="none" opacity="0"/>
+                        <rect x="22" y="42" width="12" height="4" rx="2" fill="#00f2ff" opacity="0.5"/>
+                        <rect x="24" y="38" width="8"  height="4" rx="1" fill="#00f2ff" opacity="0.6"/>
+                        <path d="M24 38 L22 20 L34 20 L32 38 Z" fill="none" stroke="#00f2ff" stroke-width="1.5" stroke-linejoin="round"/>
+                        <line x1="22.8" y1="30" x2="33.2" y2="30" stroke="#00f2ff" stroke-width="0.8" opacity="0.35"/>
+                        <rect x="20" y="16" width="16" height="6" rx="2" fill="rgba(0,242,255,0.12)" stroke="#00f2ff" stroke-width="1.5"/>
+                        <circle cx="28" cy="19" r="2.5" fill="#00f2ff"/>
+                        <circle cx="28" cy="19" r="1.2" fill="white"/>
+                        <line x1="18" y1="16" x2="38" y2="16" stroke="#00f2ff" stroke-width="1.5" stroke-linecap="round"/>
+                        <g class="logo-light-sweep">
+                            <path d="M28 19 L10 8 L14 14 Z" fill="#00f2ff" opacity="0.12"/>
+                            <path d="M28 19 L10 8" stroke="#00f2ff" stroke-width="0.8" opacity="0.5" stroke-linecap="round"/>
+                        </g>
+                        <path d="M10 46 Q19 43 28 46 Q37 49 46 46" stroke="#00f2ff" stroke-width="1.2" fill="none" opacity="0.3" stroke-linecap="round"/>
+                    </svg>
+                    <div class="portmas-logo-text">
+                        <span class="portmas-name">PORT-MAS</span>
+                        <span class="portmas-version">v4.0 · ARHIA</span>
+                    </div>
+                </div>
+
+                <div class="live-badge">
+                    <div class="live-dot"></div>
+                    <span id="mode-badge">SAT LIVE</span>
+                </div>
+
+                <select id="country-select" onchange="onCountryChange()">
+                    <option value="">— País —</option>
+                    <option value="WORLD">🌍 Mundo</option>
+                </select>
+                <select id="port-select" onchange="panToPort()" style="display:none">
+                    <option value="WORLD">— Puerto —</option>
+                </select>
+            </div>
+
+            <!-- Centro: ARHIA status (se oculta en pantallas pequeñas) -->
+            <div id="arhia-status-bar" class="arhia-status idle">
+                <div class="arhia-status-dot"></div>
+                <div class="arhia-status-text">
+                    <span class="arhia-status-label">SISTEMA</span>
+                    <span class="arhia-status-value" id="arhia-status-value">Monitoreando</span>
+                </div>
+                <div class="arhia-status-badge" id="arhia-status-badge">IDLE</div>
+            </div>
+
+            <!-- Derecha: botones de navegación -->
+            <div class="view-switcher">
+                <a href="index.html" class="btn-switch active" title="Mapa táctico">
+                    <i data-lucide="map" style="width:14px"></i>
+                    <span class="btn-label">MAPA</span>
+                </a>
+                <a href="history.html" class="btn-switch" title="Historial">
+                    <i data-lucide="clock" style="width:14px"></i>
+                    <span class="btn-label">HISTORIAL</span>
+                </a>
+                <button class="btn-switch" id="btn-agents-panel" onclick="toggleAgentsPanel()" title="Agentic Hub">
+                    <i data-lucide="cpu" style="width:14px"></i>
+                    <span class="btn-label">AGENTES</span>
+                </button>
+                <button class="btn-switch" id="btn-atk-panel" onclick="toggleAtkPanel()" title="ATK Tower">
+                    <i data-lucide="gauge" style="width:14px"></i>
+                    <span class="btn-label">ATK</span>
+                </button>
+            </div>
+
+        </div>
+
+    </header>
+
+    <div id="notification-box"></div>
+
+    <!-- AGENTIC HUB PANEL (deslizable desde la derecha) -->
+    <div id="agents-panel">
+        <div class="ap-header">
+            <div class="ap-title">
+                <svg width="14" height="14" viewBox="0 0 28 28" fill="none" style="flex-shrink:0">
+                    <line x1="14" y1="4" x2="14" y2="24" stroke="#00f2ff" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="8"  y1="8" x2="20" y2="8"  stroke="#00f2ff" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M8 24 Q14 20 20 24" stroke="#00f2ff" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <circle cx="14" cy="8" r="2.5" fill="#00f2ff"/>
+                </svg>
+                <span>PORT-MAS · AGENTIC HUB</span>
+            </div>
+            <button class="ap-close" onclick="toggleAgentsPanel()">
+                <i data-lucide="x" style="width:16px"></i>
+            </button>
+        </div>
+
+        <!-- Scroll container — todo el contenido scrollea -->
+        <div class="ap-scroll">
+
+        <!-- Vessel Card -->
+        <div class="ap-vessel-card" id="ap-vessel-card">
+            <div class="ap-vessel-label" title="Barco o puerto seleccionado para análisis">
+                SUJETO DE ANÁLISIS
+                <span style="font-size:0.5rem;color:#475569;margin-left:4px">ⓘ Barco o Puerto</span>
+            </div>
+            <div class="ap-vessel-name placeholder" id="ap-vessel-name">Selecciona un barco del mapa o un puerto</div>
+            <div class="ap-vessel-meta" id="ap-vessel-meta" style="display:none">
+                <div class="ap-meta-item" title="Zona portuaria donde opera">
+                    <span class="ap-meta-label" id="ap-lbl-zona">ZONA</span>
+                    <span class="ap-meta-value cyan" id="ap-meta-zona">—</span>
+                </div>
+                <div class="ap-meta-item" title="Velocidad sobre el agua (Speed Over Ground)">
+                    <span class="ap-meta-label" id="ap-lbl-sog">VELOCIDAD</span>
+                    <span class="ap-meta-value" id="ap-meta-sog">—</span>
+                </div>
+                <div class="ap-meta-item" title="Nivel de riesgo calculado por RAD">
+                    <span class="ap-meta-label" id="ap-lbl-risk">RIESGO</span>
+                    <span class="ap-meta-value" id="ap-meta-risk">—</span>
+                </div>
+                <div class="ap-meta-item">
+                    <span class="ap-meta-label" id="ap-lbl-mmsi">MMSI</span>
+                    <span class="ap-meta-value" id="ap-meta-mmsi" style="font-size:0.75rem">—</span>
+                </div>
+                <div class="ap-meta-item">
+                    <span class="ap-meta-label" id="ap-lbl-dnd">DnD/DÍA</span>
+                    <span class="ap-meta-value red" id="ap-meta-dnd">—</span>
+                </div>
+                <div class="ap-meta-item">
+                    <span class="ap-meta-label" id="ap-lbl-cog">COG</span>
+                    <span class="ap-meta-value" id="ap-meta-cog">—</span>
+                </div>
+            </div>
+            <button class="ap-audit-btn" id="ap-audit-btn" onclick="runAudit()" disabled>
+                <i data-lucide="play" style="width:14px"></i> EJECUTAR AUDITORÍA ARHIA
+            </button>
+        </div>
+
+        <!-- Pipeline label -->
+        <div class="ap-pipeline-label">PIPELINE — 6 AGENTES ARHIA</div>
+
+        <!-- 6 Agentes -->
+        <div class="ap-agents">
+            <div class="ap-agent" id="ap-sae">
+                <div class="ap-agent-icon"><i data-lucide="scan-barcode" style="width:20px"></i></div>
+                <div class="ap-agent-info">
+                    <div class="ap-agent-header">
+                        <span class="ap-agent-tag">SAE</span>
+                        <span class="ap-agent-title">Standardization Engine</span>
+                    </div>
+                    <div class="ap-agent-desc">Clasifica carga en HS-6 vía Gemini 1.5 Flash</div>
+                </div>
+                <div class="ap-agent-status" id="ap-status-sae">IDLE</div>
+            </div>
+            <div class="ap-agent" id="ap-rad">
+                <div class="ap-agent-icon"><i data-lucide="radio" style="width:20px"></i></div>
+                <div class="ap-agent-info">
+                    <div class="ap-agent-header">
+                        <span class="ap-agent-tag">RAD</span>
+                        <span class="ap-agent-title">Anomaly Detector</span>
+                    </div>
+                    <div class="ap-agent-desc">Detecta holding patterns y riesgo DnD en tiempo real</div>
+                </div>
+                <div class="ap-agent-status" id="ap-status-rad">IDLE</div>
+            </div>
+            <div class="ap-agent" id="ap-hil">
+                <div class="ap-agent-icon"><i data-lucide="shield-check" style="width:20px"></i></div>
+                <div class="ap-agent-info">
+                    <div class="ap-agent-header">
+                        <span class="ap-agent-tag">HIL</span>
+                        <span class="ap-agent-title">Human-in-the-Loop</span>
+                    </div>
+                    <div class="ap-agent-desc">Validación pericial antes de emitir CFP</div>
+                </div>
+                <div class="ap-agent-status" id="ap-status-hil">IDLE</div>
+            </div>
+            <div class="ap-agent" id="ap-ban">
+                <div class="ap-agent-icon"><i data-lucide="handshake" style="width:20px"></i></div>
+                <div class="ap-agent-info">
+                    <div class="ap-agent-header">
+                        <span class="ap-agent-tag">BAN</span>
+                        <span class="ap-agent-title">Berth Negotiator</span>
+                    </div>
+                    <div class="ap-agent-desc">Cumplimiento Resolución 1059 — ocupación 70%</div>
+                </div>
+                <div class="ap-agent-status" id="ap-status-ban">IDLE</div>
+            </div>
+            <div class="ap-agent" id="ap-cfo">
+                <div class="ap-agent-icon"><i data-lucide="trending-up" style="width:20px"></i></div>
+                <div class="ap-agent-info">
+                    <div class="ap-agent-header">
+                        <span class="ap-agent-tag">CFO</span>
+                        <span class="ap-agent-title">Finance Officer</span>
+                    </div>
+                    <div class="ap-agent-desc">Proyección DnD y cálculo de ahorro mitigado</div>
+                </div>
+                <div class="ap-agent-status" id="ap-status-cfo">IDLE</div>
+            </div>
+            <div class="ap-agent" id="ap-gov">
+                <div class="ap-agent-icon"><i data-lucide="gavel" style="width:20px"></i></div>
+                <div class="ap-agent-info">
+                    <div class="ap-agent-header">
+                        <span class="ap-agent-tag">GOV</span>
+                        <span class="ap-agent-title">Governance Node</span>
+                    </div>
+                    <div class="ap-agent-desc">Veredicto soberano ARHIA con firma ECDSA</div>
+                </div>
+                <div class="ap-agent-status" id="ap-status-gov">IDLE</div>
+            </div>
+        </div>
+
+        <!-- ROI Result -->
+        <div class="ap-roi" id="ap-roi">
+            <div class="ap-roi-top">
+                <div class="ap-roi-left">
+                    <div class="ap-roi-label" id="ap-roi-label">AHORRO NETO PROYECTADO</div>
+                    <div class="ap-roi-value" id="ap-roi-value">$0</div>
+                </div>
+                <div class="ap-roi-badge" id="ap-roi-badge">EN ESPERA</div>
+            </div>
+            <div class="ap-roi-bars">
+                <div class="ap-roi-bar-row">
+                    <span id="ap-bar-eff-label">Eficiencia operativa</span>
+                    <div class="ap-bar-outer"><div class="ap-bar-inner" id="ap-bar-eff"></div></div>
+                    <span id="ap-eff-pct">0%</span>
+                </div>
+                <div class="ap-roi-bar-row">
+                    <span id="ap-bar-risk-label">Riesgo mitigado</span>
+                    <div class="ap-bar-outer"><div class="ap-bar-inner cyan" id="ap-bar-risk"></div></div>
+                    <span id="ap-risk-pct">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- DESGLOSE DE BARCOS (solo visible para puertos) -->
+        <div class="ap-vessel-breakdown" id="ap-vessel-breakdown" style="display:none">
+            <div class="ap-breakdown-header">
+                <span class="ap-breakdown-title">DESGLOSE DE BARCOS EN ZONA</span>
+                <span class="ap-breakdown-subtitle">Contribución al DnD total</span>
+            </div>
+            <div class="ap-breakdown-table-wrap">
+                <table class="ap-breakdown-table">
+                    <thead>
+                        <tr>
+                            <th>Barco</th>
+                            <th>SOG</th>
+                            <th>Estado</th>
+                            <th>DnD/día</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ap-breakdown-tbody"></tbody>
+                </table>
+            </div>
+            <div class="ap-breakdown-summary" id="ap-breakdown-summary"></div>
+            
+            <!-- TRAZABILIDAD DE DATOS -->
+            <div class="ap-data-source">
+                <div class="ap-data-source-header">
+                    <i data-lucide="database" style="width:12px"></i>
+                    <span>FUENTES DE DATOS</span>
+                </div>
+                <div class="ap-data-source-body" id="ap-data-source-body">
+                    <div class="data-source-item">
+                        <span class="data-source-label">Posición AIS:</span>
+                        <span class="data-source-value" id="ds-ais">—</span>
+                    </div>
+                    <div class="data-source-item">
+                        <span class="data-source-label">Velocidad (SOG):</span>
+                        <span class="data-source-value" id="ds-sog">—</span>
+                    </div>
+                    <div class="data-source-item">
+                        <span class="data-source-label">Cálculo DnD:</span>
+                        <span class="data-source-value" id="ds-dnd">—</span>
+                    </div>
+                    <div class="data-source-item">
+                        <span class="data-source-label">Última actualización:</span>
+                        <span class="data-source-value" id="ds-timestamp">—</span>
+                    </div>
+                    <div class="data-source-item">
+                        <span class="data-source-label">Modo operación:</span>
+                        <span class="data-source-value" id="ds-mode">—</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Trail -->
+        <div class="ap-console">
+            <div class="ap-console-header">AUDIT TRAIL</div>
+            <div class="ap-console-body" id="ap-console-body">
+                <span style="color:#1e293b;font-size:0.7rem">Esperando auditoría...</span>
+            </div>
+        </div>
+        </div><!-- /ap-scroll -->
+    </div>
+    <!-- Overlay -->
+    <div id="agents-overlay" onclick="toggleAgentsPanel()"></div>
+
+    <!-- Sidebar toggle movido al header -->
+
+    <div class="sidebar">
+        <div class="node-header">
+            <div class="sidebar-brand">
+                <!-- LOGO FARO PORT-MAS -->
+                <div class="sidebar-brand-logo">
+                    <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Anillos de señal del faro -->
+                        <circle class="logo-beacon-ring"   cx="28" cy="28" r="3"  stroke="#00f2ff" stroke-width="1.5" fill="none" opacity="0"/>
+                        <circle class="logo-beacon-ring-2" cx="28" cy="28" r="3"  stroke="#00f2ff" stroke-width="1"   fill="none" opacity="0"/>
+                        <!-- Base del faro -->
+                        <rect x="22" y="42" width="12" height="4" rx="2" fill="#00f2ff" opacity="0.6"/>
+                        <rect x="24" y="38" width="8"  height="4" rx="1" fill="#00f2ff" opacity="0.7"/>
+                        <!-- Torre del faro -->
+                        <path d="M24 38 L22 20 L34 20 L32 38 Z" fill="none" stroke="#00f2ff" stroke-width="1.5" stroke-linejoin="round"/>
+                        <!-- Rayas decorativas de la torre -->
+                        <line x1="22.8" y1="30" x2="33.2" y2="30" stroke="#00f2ff" stroke-width="0.8" opacity="0.4"/>
+                        <line x1="23.4" y1="25" x2="32.6" y2="25" stroke="#00f2ff" stroke-width="0.8" opacity="0.4"/>
+                        <!-- Cabina de luz -->
+                        <rect x="20" y="16" width="16" height="6" rx="2" fill="rgba(0,242,255,0.15)" stroke="#00f2ff" stroke-width="1.5"/>
+                        <!-- Luz central -->
+                        <circle cx="28" cy="19" r="2.5" fill="#00f2ff"/>
+                        <circle cx="28" cy="19" r="1.2" fill="white"/>
+                        <!-- Barandilla superior -->
+                        <line x1="18" y1="16" x2="38" y2="16" stroke="#00f2ff" stroke-width="1.5" stroke-linecap="round"/>
+                        <!-- Haz de luz izquierdo -->
+                        <g class="logo-light-sweep">
+                            <path d="M28 19 L10 8 L14 14 Z" fill="#00f2ff" opacity="0.15"/>
+                            <path d="M28 19 L10 8" stroke="#00f2ff" stroke-width="0.8" opacity="0.5" stroke-linecap="round"/>
+                        </g>
+                        <!-- Haz de luz derecho (opuesto) -->
+                        <path d="M28 19 L46 8 L42 14 Z" fill="#00f2ff" opacity="0.08"/>
+                        <path d="M28 19 L46 8" stroke="#00f2ff" stroke-width="0.6" opacity="0.3" stroke-linecap="round"/>
+                        <!-- Agua / base -->
+                        <path d="M10 46 Q19 43 28 46 Q37 49 46 46" stroke="#00f2ff" stroke-width="1.2" fill="none" opacity="0.35" stroke-linecap="round"/>
+                        <path d="M14 49 Q21 47 28 49 Q35 51 42 49" stroke="#00f2ff" stroke-width="0.8" fill="none" opacity="0.2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="sidebar-brand-text">
+                    <span class="sidebar-brand-name">PORT-MAS</span>
+                    <span class="sidebar-brand-sub">v4.0 · ARHIA Governed Edition</span>
+                </div>
+                <div class="sidebar-port-name" id="node-name">GLOBAL MARITIME WATCH</div>
+            </div>
+        </div>
+
+        <div class="stat-row">
+            <div class="stat-box" data-tip="Total de embarcaciones detectadas dentro del área de vigilancia del puerto seleccionado">
+                <h5>BUQUES EN ZONA</h5>
+                <div class="count cyan" id="vessel-count">0</div>
+            </div>
+            <div class="stat-box" data-tip="Embarcaciones con patrón de espera (velocidad menor a 0.5 nudos) — riesgo inminente de multa por demora portuaria">
+                <h5>RIESGO CRÍTICO</h5>
+                <div class="count" style="color:var(--accent-red)" id="risk-count">0</div>
+            </div>
+        </div>
+
+        <div class="active-vessels">
+            <h3>Vessels in Zone <span id="list-info">top 50</span></h3>
+            <div id="v-list" class="v-list"></div>
+        </div>
+    </div>
+
+    <!-- ATK TOWER PANEL -->
+    <div id="atk-panel">
+        <div class="atk-header">
+            <div class="atk-header-left">
+                <svg width="16" height="16" viewBox="0 0 28 28" fill="none">
+                    <line x1="14" y1="4" x2="14" y2="24" stroke="#00f2ff" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="8"  y1="8" x2="20" y2="8"  stroke="#00f2ff" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M8 24 Q14 20 20 24" stroke="#00f2ff" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <circle cx="14" cy="8" r="2.5" fill="#00f2ff"/>
+                </svg>
+                <div>
+                    <div class="atk-title">PORT-MAS · ATK TOWER</div>
+                    <div class="atk-subtitle">ARHIA HFL — Torre de Control Autónomo</div>
+                </div>
+            </div>
+            <button class="atk-close" onclick="toggleAtkPanel()">
+                <i data-lucide="x" style="width:16px"></i>
+            </button>
+        </div>
+
+        <div class="atk-crisis-banner" id="atk-crisis-banner">
+            ⚠ Human Interference Required — Critical Risk Escalation
+        </div>
+
+        <div class="atk-scroll">
+
+            <!-- Contexto activo -->
+            <div class="atk-context-bar" id="atk-context-bar">
+                <div class="atk-context-icon">
+                    <i data-lucide="ship" style="width:14px;color:var(--accent-cyan)"></i>
+                </div>
+                <div class="atk-context-info">
+                    <div class="atk-context-label">ANALIZANDO</div>
+                    <div class="atk-context-value" id="atk-context-value">Zona global — todos los barcos</div>
+                </div>
+                <div class="atk-context-badge" id="atk-context-badge">ZONA</div>
+            </div>
+
+            <!-- ═══ GRID DOS COLUMNAS: TACÓMETRO | MÉTRICAS ═══ -->
+            <div class="atk-top-grid">
+
+                <!-- COL IZQUIERDA: Tacómetro + nivel autonomía -->
+                <div class="atk-col-left">
+                    <div class="atk-section-label" style="margin-bottom:4px">AUTONOMÍA</div>
+                    <div class="atk-tach-wrap">
+                        <div class="atk-tach-glow" id="atk-glow"></div>
+                        <svg class="atk-tach-svg" viewBox="0 0 200 160">
+                            <defs>
+                                <linearGradient id="arc-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#ff3e3e"/>
+                                    <stop offset="33%" stop-color="#f59e0b"/>
+                                    <stop offset="66%" stop-color="#00f2ff"/>
+                                    <stop offset="100%" stop-color="#00ff99"/>
+                                </linearGradient>
+                                <filter id="needle-glow" x="-50%" y="-50%" width="200%" height="200%">
+                                    <feGaussianBlur stdDeviation="2" result="blur"/>
+                                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                                </filter>
+                                <filter id="arc-glow" x="-10%" y="-10%" width="120%" height="120%">
+                                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                                </filter>
+                            </defs>
+                            <path d="M 18,145 A 82,82 0 0,1 182,145" fill="none" stroke="#0d1f35" stroke-width="20" stroke-linecap="round"/>
+                            <path d="M 18,145 A 82,82 0 0,1 182,145" fill="none" stroke="url(#arc-grad)" stroke-width="8" stroke-linecap="round" opacity="0.18"/>
+                            <path id="atk-arc-l1" d="M 18,145 A 82,82 0 0,1 59,72"   fill="none" stroke="#ff3e3e" stroke-width="8" stroke-linecap="butt" opacity="0.2" filter="url(#arc-glow)"/>
+                            <path id="atk-arc-l2" d="M 59,72  A 82,82 0 0,1 100,58"  fill="none" stroke="#f59e0b" stroke-width="8" stroke-linecap="butt" opacity="1"   filter="url(#arc-glow)"/>
+                            <path id="atk-arc-l3" d="M 100,58 A 82,82 0 0,1 141,72"  fill="none" stroke="#00f2ff" stroke-width="8" stroke-linecap="butt" opacity="0.2" filter="url(#arc-glow)"/>
+                            <path id="atk-arc-l4" d="M 141,72 A 82,82 0 0,1 182,145" fill="none" stroke="#00ff99" stroke-width="8" stroke-linecap="butt" opacity="0.2" filter="url(#arc-glow)"/>
+                            <line x1="22" y1="130" x2="26" y2="122" stroke="#ff3e3e" stroke-width="1.5" opacity="0.6"/>
+                            <line x1="30" y1="108" x2="35" y2="101" stroke="#ff3e3e" stroke-width="1.5" opacity="0.6"/>
+                            <line x1="52" y1="78"  x2="58" y2="73"  stroke="#f59e0b" stroke-width="1.5" opacity="0.6"/>
+                            <line x1="76" y1="60"  x2="80" y2="54"  stroke="#f59e0b" stroke-width="1.5" opacity="0.6"/>
+                            <line x1="100" y1="56" x2="100" y2="49" stroke="#475569" stroke-width="2"   opacity="0.8"/>
+                            <line x1="124" y1="60" x2="120" y2="54" stroke="#00f2ff" stroke-width="1.5" opacity="0.6"/>
+                            <line x1="148" y1="78" x2="142" y2="73" stroke="#00f2ff" stroke-width="1.5" opacity="0.6"/>
+                            <line x1="170" y1="108" x2="165" y2="101" stroke="#00ff99" stroke-width="1.5" opacity="0.6"/>
+                            <line x1="178" y1="130" x2="174" y2="122" stroke="#00ff99" stroke-width="1.5" opacity="0.6"/>
+                            <text x="14"  y="158" fill="#ff3e3e" font-size="7.5" font-weight="800" font-family="monospace">L1</text>
+                            <text x="52"  y="68"  fill="#f59e0b" font-size="7.5" font-weight="800" font-family="monospace">L2</text>
+                            <text x="95"  y="46"  fill="#64748b" font-size="7.5" font-weight="800" font-family="monospace">L3</text>
+                            <text x="138" y="68"  fill="#00f2ff" font-size="7.5" font-weight="800" font-family="monospace">L4</text>
+                            <text x="178" y="158" fill="#00ff99" font-size="7.5" font-weight="800" font-family="monospace">A</text>
+                            <g id="atk-needle" style="transform:rotate(-25deg);transform-origin:100px 145px;transition:transform 0.7s cubic-bezier(0.34,1.56,0.64,1)">
+                                <line x1="100" y1="145" x2="100" y2="62" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.08"/>
+                                <line x1="100" y1="145" x2="100" y2="65" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" filter="url(#needle-glow)"/>
+                                <line x1="100" y1="145" x2="100" y2="155" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.4"/>
+                            </g>
+                            <circle cx="100" cy="145" r="9" fill="#0d1f35" stroke="#1e293b" stroke-width="1.5"/>
+                            <circle cx="100" cy="145" r="5" fill="#1e3a5f" stroke="#334155" stroke-width="1"/>
+                            <circle cx="100" cy="145" r="2" fill="#00f2ff" opacity="0.9"/>
+                        </svg>
+                    </div>
+                    <div class="atk-autonomy-mode" id="atk-autonomy-mode" style="font-size:0.68rem;text-align:center;margin-top:4px">RECOMMEND (L2)</div>
+                    <div id="atk-tach-subject" style="font-size:0.56rem;color:#334155;text-align:center;margin-top:6px;line-height:1.3">— Sin auditoría activa —</div>
+                    <!-- IDs ocultos requeridos por el JS para actualizar el nivel -->
+                    <div style="display:none">
+                        <span id="atk-lvl-btn-1" class="atk-lvl-btn" data-level="1">L1</span>
+                        <span id="atk-lvl-btn-2" class="atk-lvl-btn active" data-level="2">L2</span>
+                        <span id="atk-lvl-btn-3" class="atk-lvl-btn" data-level="3">L3</span>
+                        <span id="atk-lvl-btn-4" class="atk-lvl-btn" data-level="4">L4</span>
+                        <div class="atk-dot" id="atk-dot-1"></div>
+                        <div class="atk-dot" id="atk-dot-2"></div>
+                        <div class="atk-dot" id="atk-dot-3"></div>
+                        <div class="atk-dot" id="atk-dot-4"></div>
+                    </div>
+                </div>
+
+                <!-- COL DERECHA: Métricas financieras -->
+                <div class="atk-col-right">
+                    <div class="atk-section-label" style="margin-bottom:6px">DnD PROYECTADO</div>
+
+                    <div class="atk-metric-block">
+                        <div class="atk-metric-label">Zona total</div>
+                        <div class="atk-metric-value" id="atk-var-value">$0</div>
+                        <div class="atk-metric-unit">USD/día</div>
+                    </div>
+
+                    <div class="atk-metric-block red" id="atk-vessel-dnd-block" style="opacity:0.3">
+                        <div class="atk-metric-label" id="atk-vessel-dnd-label">Barco activo</div>
+                        <div class="atk-metric-value red" id="atk-vessel-dnd-value">—</div>
+                        <div class="atk-metric-unit">USD/día</div>
+                    </div>
+
+                    <div class="atk-mini-stats">
+                        <div class="atk-mini-stat">
+                            <span class="atk-mini-label">Barcos</span>
+                            <span class="atk-mini-val" id="atk-stat-tracked">—</span>
+                        </div>
+                        <div class="atk-mini-stat">
+                            <span class="atk-mini-label">Prom/día</span>
+                            <span class="atk-mini-val" id="atk-stat-avg">—</span>
+                        </div>
+                        <div class="atk-mini-stat">
+                            <span class="atk-mini-label">Alto riesgo</span>
+                            <span class="atk-mini-val red" id="atk-stat-high">—</span>
+                        </div>
+                    </div>
+
+                    <div class="atk-dnd" data-tip="Pérdida mensual evitable — multa diaria × 30 días">
+                        <span class="atk-dnd-label">Mensual</span>
+                        <div>
+                            <span class="atk-dnd-value" id="atk-dnd-value">$0</span>
+                            <span style="font-size:0.52rem;color:#7f1d1d;font-weight:700"> USD</span>
+                        </div>
+                    </div>
+
+                    <div id="atk-savings-block" style="display:none;margin-top:8px;padding:8px 10px;background:rgba(0,255,153,0.06);border:1px solid rgba(0,255,153,0.2);border-radius:8px">
+                        <div style="font-size:0.5rem;color:var(--accent-green);font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">AHORRO ARHIA</div>
+                        <div style="display:flex;align-items:baseline;gap:3px">
+                            <span style="font-size:1.1rem;font-weight:900;color:var(--accent-green)" id="atk-savings-value">$0</span>
+                            <span style="font-size:0.52rem;color:#475569">USD</span>
+                        </div>
+                        <div style="font-size:0.56rem;color:#475569;margin-top:1px" id="atk-savings-pct">(25% mitigación)</div>
+                        <div style="font-size:0.55rem;color:#334155" id="atk-savings-sub">Agente CFO</div>
+                    </div>
+                </div>
+            </div><!-- /atk-top-grid -->
+
+            <!-- Narrative + progress -->
+            <div style="padding:0 16px 12px">
+                <div class="atk-var-sub" id="atk-var-sub" style="margin-bottom:6px">Suma de penalizaciones por demora en zona</div>
+                <div class="atk-progress-outer"><div class="atk-progress-inner"></div></div>
+                <div class="atk-narrative" id="atk-narrative" style="margin-top:10px">Analizando telemetría de puerto...</div>
+            </div>
+
+            <!-- Tabla de riesgo -->
+            <div class="atk-table-section">
+                <div class="atk-section-label" style="margin-bottom:10px" data-tip="Top 6 barcos con mayor riesgo. Click para auditar">BARCOS EN RIESGO — CLICK PARA AUDITAR</div>
+                <table class="atk-table">
+                    <thead>
+                        <tr>
+                            <th>Vessel</th>
+                            <th>Zona</th>
+                            <th>SOG</th>
+                            <th>DnD/día</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="atk-tbody"></tbody>
+                </table>
+            </div>
+
+            <!-- Feed de gobernanza -->
+            <div class="atk-feed-section">
+                <div class="atk-section-label" style="margin-bottom:10px">ATK Governance Feed</div>
+                <div class="atk-feed" id="atk-feed"></div>
+            </div>
+
+        </div><!-- /atk-scroll -->
+    </div>
+    <div id="atk-overlay" onclick="toggleAtkPanel()"></div>
+
+    <!-- App logic -->
+    <script src="src/js/ports-data.js"></script>
+    <script src="src/js/dashboard.js"></script>
+    <script src="src/js/agents-panel.js"></script>
+    <script src="src/js/atk-panel.js"></script>
+
+</body>
+</html>

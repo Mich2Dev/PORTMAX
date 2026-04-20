@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PORT-MAS v4.0 | Historial de Auditorías</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg:     #020617;
+            --card:   #0f172a;
+            --border: #1e293b;
+            --cyan:   #00f2ff;
+            --green:  #00ff99;
+            --red:    #ff3e3e;
+            --yellow: #f59e0b;
+            --gray:   #64748b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: #fff; font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; }
+
+        header {
+            padding: 14px 28px;
+            background: rgba(15,23,42,0.95);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header-left { display: flex; align-items: center; gap: 16px; }
+        .header-title { font-size: 0.75rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--cyan); }
+        .back-btn {
+            display: flex; align-items: center; gap: 6px;
+            text-decoration: none; color: var(--gray);
+            font-size: 0.72rem; font-weight: 600;
+            border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .back-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+
+        /* Logo PORT-MAS */
+        .portmas-logo {
+            display: flex; align-items: center; gap: 10px; text-decoration: none;
+        }
+        .portmas-logo-text { display: flex; flex-direction: column; line-height: 1; gap: 2px; }
+        .portmas-name { font-size: 0.9rem; font-weight: 900; color: var(--cyan); letter-spacing: 3px; text-transform: uppercase; }
+        .portmas-version { font-size: 0.46rem; font-weight: 700; color: #334155; letter-spacing: 2px; text-transform: uppercase; }
+        .logo-beacon-ring   { animation: beacon-ring 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+        .logo-beacon-ring-2 { animation: beacon-ring 2.4s ease-out infinite 0.8s; transform-box: fill-box; transform-origin: center; }
+        .logo-light-sweep   { animation: light-sweep 3s ease-in-out infinite; transform-box: fill-box; transform-origin: 28px 19px; }
+        @keyframes beacon-ring { 0%{opacity:.7;r:3} 100%{opacity:0;r:13} }
+        @keyframes light-sweep { 0%,100%{transform:rotate(-20deg);opacity:.6} 50%{transform:rotate(20deg);opacity:1} }
+
+        main { max-width: 1400px; margin: 0 auto; padding: 28px; }
+
+        .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+        .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+        .stat-label { font-size: 0.58rem; color: var(--gray); text-transform: uppercase; letter-spacing: 1px; }
+        .stat-value { font-size: 1.6rem; font-weight: 900; color: #fff; margin-top: 4px; line-height: 1; }
+        .stat-value.cyan   { color: var(--cyan); }
+        .stat-value.green  { color: var(--green); }
+        .stat-value.red    { color: var(--red); }
+        .stat-value.yellow { color: var(--yellow); }
+
+        .filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+        .filter-select, .filter-input {
+            background: var(--card); border: 1px solid var(--border);
+            color: #fff; padding: 7px 12px; border-radius: 6px;
+            font-size: 0.75rem; outline: none; transition: border-color 0.2s;
+        }
+        .filter-select:focus, .filter-input:focus { border-color: var(--cyan); }
+        .filter-btn {
+            padding: 7px 16px; background: rgba(0,242,255,0.1);
+            border: 1px solid var(--cyan); color: var(--cyan);
+            border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .filter-btn:hover { background: rgba(0,242,255,0.2); }
+
+        .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        thead th {
+            text-align: left; padding: 12px 14px;
+            color: var(--gray); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 1px;
+            border-bottom: 2px solid var(--border); background: var(--card);
+            position: sticky; top: 0; white-space: nowrap;
+        }
+        tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.15s; }
+        tbody tr:hover { background: rgba(255,255,255,0.04); }
+        tbody td { padding: 11px 14px; color: #94a3b8; vertical-align: middle; }
+        tbody td.name { color: #f8fafc; font-weight: 700; min-width: 140px; }
+
+        .type-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 8px; border-radius: 4px; font-size: 0.6rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .type-badge.vessel { background: rgba(0,242,255,0.1); color: var(--cyan); }
+        .type-badge.port   { background: rgba(245,158,11,0.1); color: var(--yellow); }
+
+        .risk-badge { padding: 3px 8px; border-radius: 4px; font-size: 0.6rem; font-weight: 800; text-transform: uppercase; }
+        .risk-badge.LOW      { background: rgba(0,255,153,0.1); color: var(--green); }
+        .risk-badge.MEDIUM   { background: rgba(245,158,11,0.1); color: var(--yellow); }
+        .risk-badge.HIGH     { background: rgba(255,62,62,0.1);  color: var(--red); }
+        .risk-badge.CRITICAL { background: rgba(255,62,62,0.2);  color: var(--red); }
+
+        /* Muelle badge */
+        .berth-badge {
+            display: inline-block;
+            font-size: 0.62rem; font-weight: 700;
+            font-family: 'Courier New', monospace;
+            padding: 3px 8px; border-radius: 4px;
+            white-space: nowrap;
+            background: rgba(0,242,255,0.07);
+            border: 1px solid rgba(0,242,255,0.2);
+            color: var(--cyan);
+        }
+        .berth-badge.special {
+            background: rgba(245,158,11,0.07);
+            border-color: rgba(245,158,11,0.25);
+            color: var(--yellow);
+        }
+        .berth-none { color: #334155; font-size: 0.65rem; }
+
+        .sig-badge { font-size: 0.58rem; color: var(--green); display: inline-flex; align-items: center; gap: 3px; }
+        .sig-badge.no { color: var(--gray); }
+
+        .btn-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; border-radius: 5px;
+            border: 1px solid; cursor: pointer; transition: all 0.2s;
+            background: transparent;
+        }
+        .btn-view   { border-color: rgba(0,242,255,0.3); color: var(--cyan); }
+        .btn-view:hover   { background: rgba(0,242,255,0.1); border-color: var(--cyan); }
+        .btn-pdf    { border-color: rgba(0,255,153,0.3); color: var(--green); }
+        .btn-pdf:hover    { background: rgba(0,255,153,0.1); border-color: var(--green); }
+        .btn-delete { border-color: rgba(255,62,62,0.3); color: var(--red); }
+        .btn-delete:hover { background: rgba(255,62,62,0.1); border-color: var(--red); }
+        .btn-icon:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .actions-cell { display: flex; gap: 6px; align-items: center; }
+        .empty   { text-align: center; padding: 60px; color: var(--gray); font-size: 0.85rem; }
+        .loading { text-align: center; padding: 40px; color: var(--cyan); font-size: 0.8rem; }
+
+        .pagination { display: flex; gap: 8px; justify-content: center; margin-top: 20px; }
+        .page-btn {
+            padding: 6px 14px; background: var(--card); border: 1px solid var(--border);
+            color: var(--gray); border-radius: 6px; font-size: 0.72rem; cursor: pointer; transition: all 0.2s;
+        }
+        .page-btn:hover, .page-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0,242,255,0.08); }
+        .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* Modal PDF */
+        .pdf-modal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.85); backdrop-filter: blur(6px); flex-direction: column; }
+        .pdf-modal.open { display: flex; }
+        .pdf-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background: #0a1628; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        .pdf-modal-title { font-size: 0.72rem; font-weight: 800; color: var(--cyan); letter-spacing: 2px; }
+        .pdf-modal-actions { display: flex; gap: 8px; align-items: center; }
+        .pdf-modal-close { background: none; border: 1px solid var(--border); color: #64748b; width: 32px; height: 32px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .pdf-modal-close:hover { border-color: var(--red); color: var(--red); }
+        .pdf-modal-body { flex: 1; overflow: hidden; }
+        .pdf-modal-body iframe { width: 100%; height: 100%; border: none; background: #fff; }
+
+        @media (max-width: 900px) {
+            .stats-row { grid-template-columns: repeat(3, 1fr); }
+            main { padding: 16px; }
+        }
+        @media (max-width: 600px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            header { padding: 12px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="pdf-modal" id="pdf-modal">
+    <div class="pdf-modal-header">
+        <div class="pdf-modal-title" id="pdf-modal-title">CERTIFICADO ARHIA</div>
+        <div class="pdf-modal-actions">
+            <button class="btn-icon btn-pdf" id="pdf-modal-download" onclick="downloadCurrentPdf()" title="Descargar">
+                <i data-lucide="download" style="width:14px"></i>
+            </button>
+            <button class="pdf-modal-close" onclick="closePdfModal()">
+                <i data-lucide="x" style="width:14px"></i>
+            </button>
+        </div>
+    </div>
+    <div class="pdf-modal-body">
+        <iframe id="pdf-modal-iframe" src=""></iframe>
+    </div>
+</div>
+
+<header>
+    <div class="header-left">
+        <!-- Logo PORT-MAS -->
+        <a href="index.html" class="portmas-logo">
+            <svg width="30" height="30" viewBox="0 0 56 56" fill="none">
+                <circle class="logo-beacon-ring"   cx="28" cy="28" r="3" stroke="#00f2ff" stroke-width="1.5" fill="none" opacity="0"/>
+                <circle class="logo-beacon-ring-2" cx="28" cy="28" r="3" stroke="#00f2ff" stroke-width="1"   fill="none" opacity="0"/>
+                <rect x="22" y="42" width="12" height="4" rx="2" fill="#00f2ff" opacity="0.5"/>
+                <rect x="24" y="38" width="8"  height="4" rx="1" fill="#00f2ff" opacity="0.6"/>
+                <path d="M24 38 L22 20 L34 20 L32 38 Z" fill="none" stroke="#00f2ff" stroke-width="1.5" stroke-linejoin="round"/>
+                <line x1="22.8" y1="30" x2="33.2" y2="30" stroke="#00f2ff" stroke-width="0.8" opacity="0.35"/>
+                <rect x="20" y="16" width="16" height="6" rx="2" fill="rgba(0,242,255,0.12)" stroke="#00f2ff" stroke-width="1.5"/>
+                <circle cx="28" cy="19" r="2.5" fill="#00f2ff"/>
+                <circle cx="28" cy="19" r="1.2" fill="white"/>
+                <line x1="18" y1="16" x2="38" y2="16" stroke="#00f2ff" stroke-width="1.5" stroke-linecap="round"/>
+                <g class="logo-light-sweep">
+                    <path d="M28 19 L10 8 L14 14 Z" fill="#00f2ff" opacity="0.12"/>
+                    <path d="M28 19 L10 8" stroke="#00f2ff" stroke-width="0.8" opacity="0.5" stroke-linecap="round"/>
+                </g>
+                <path d="M10 46 Q19 43 28 46 Q37 49 46 46" stroke="#00f2ff" stroke-width="1.2" fill="none" opacity="0.3" stroke-linecap="round"/>
+            </svg>
+            <div class="portmas-logo-text">
+                <span class="portmas-name">PORT-MAS</span>
+                <span class="portmas-version">v4.0 · ARHIA</span>
+            </div>
+        </a>
+        <div class="header-title">HISTORIAL DE AUDITORÍAS</div>
+        <span style="font-size:0.58rem;color:#334155;letter-spacing:1px">LEDGER DE TRAZABILIDAD</span>
+    </div>
+    <a href="index.html" class="back-btn">
+        <i data-lucide="arrow-left" style="width:14px"></i> Volver
+    </a>
+</header>
+
+<main>
+    <div class="stats-row" id="stats-row">
+        <div class="stat-card"><div class="stat-label">Total Auditorías</div><div class="stat-value cyan" id="st-total">—</div></div>
+        <div class="stat-card"><div class="stat-label">Barcos</div><div class="stat-value" id="st-vessels">—</div></div>
+        <div class="stat-card"><div class="stat-label">Puertos</div><div class="stat-value yellow" id="st-ports">—</div></div>
+        <div class="stat-card"><div class="stat-label">Alto Riesgo</div><div class="stat-value red" id="st-high">—</div></div>
+        <div class="stat-card"><div class="stat-label">Verificadas HIL</div><div class="stat-value green" id="st-verified">—</div></div>
+    </div>
+
+    <div class="filters">
+        <select class="filter-select" id="f-type" onchange="loadHistory()">
+            <option value="">Todos los tipos</option>
+            <option value="VESSEL">Barcos</option>
+            <option value="PORT">Puertos</option>
+        </select>
+        <input class="filter-input" id="f-subject" placeholder="Buscar barco o puerto..." oninput="debounceLoad()" style="min-width:200px">
+        <select class="filter-select" id="f-port" onchange="loadHistory()">
+            <option value="">Todos los puertos</option>
+            <option value="SPRBAQ">Barranquilla</option>
+            <option value="SPRC">Cartagena</option>
+            <option value="SPSM">Santa Marta</option>
+            <option value="SPRBUN">Buenaventura</option>
+        </select>
+        <button class="filter-btn" onclick="loadHistory()">
+            <i data-lucide="refresh-cw" style="width:12px"></i> Actualizar
+        </button>
+        <span style="font-size:0.65rem;color:#334155;margin-left:auto" id="result-count"></span>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sujeto</th>
+                    <th>Tipo</th>
+                    <th>Puerto</th>
+                    <th>Muelle asignado</th>
+                    <th>Riesgo</th>
+                    <th style="text-align:right">DnD/día</th>
+                    <th style="text-align:right">Ahorro</th>
+                    <th style="text-align:center">HIL</th>
+                    <th style="text-align:center">Firma</th>
+                    <th>Fecha</th>
+                    <th style="text-align:center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="history-tbody">
+                <tr><td colspan="11" class="loading">Cargando historial...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination" id="pagination"></div>
+</main>
+
+<script>
+    lucide.createIcons();
+
+    const API = '';
+    const OPERATOR_KEY = '7c7a7880bdaac88980eb8b1ede62b6d083c0ecb86e13336ce395ecc903b3e5a4';
+    let currentOffset = 0;
+    const PAGE_SIZE = 50;
+    let debounceTimer = null;
+
+    function debounceLoad() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(loadHistory, 400);
+    }
+
+    async function loadStats() {
+        try {
+            const res = await fetch(`${API}/api/history/stats`);
+            const data = await res.json();
+            document.getElementById('st-total').textContent    = data.total || 0;
+            document.getElementById('st-vessels').textContent  = data.vessels || 0;
+            document.getElementById('st-ports').textContent    = data.ports || 0;
+            document.getElementById('st-high').textContent     = data.high_risk || 0;
+            document.getElementById('st-verified').textContent = data.human_verified || 0;
+        } catch (e) { console.error('Stats error:', e); }
+    }
+
+    const PORT_NAMES = {
+        'SPRBAQ':'Barranquilla','BAQ':'Barranquilla',
+        'SPRC':'Cartagena','CTG':'Cartagena',
+        'SPRBUN':'Buenaventura','TCBUEN':'Buenaventura (TCBUEN)','BUN':'Buenaventura',
+        'SPSM':'Santa Marta','SMR':'Santa Marta',
+        'MIA':'Miami','RTM':'Rotterdam','SHA':'Shanghai','SIN':'Singapore',
+        'CARIBE_CO':'Caribe Colombia','PACIFICO_CO':'Pacífico Colombia','GLOBAL':'Internacional',
+    };
+    function portLabel(code) {
+        if (!code) return '—';
+        const name = PORT_NAMES[code];
+        return name ? `${name} <span style="color:#334155;font-size:0.58rem">(${code})</span>` : code;
+    }
+
+    function renderBerth(row) {
+        if (row.audit_type !== 'VESSEL' || !row.berth_assignment) {
+            return '<span class="berth-none">—</span>';
+        }
+        const isSpecial = /QUIMICOS|COMBUSTIBLES|PERECEDEROS|NAVAL/.test(row.berth_assignment);
+        return `<span class="berth-badge${isSpecial ? ' special' : ''}">${row.berth_assignment}</span>`;
+    }
+
+    async function loadHistory(offset = 0) {
+        currentOffset = offset;
+        const type    = document.getElementById('f-type').value;
+        const subject = document.getElementById('f-subject').value;
+        const port    = document.getElementById('f-port').value;
+
+        let url = `${API}/api/history?limit=${PAGE_SIZE}&offset=${offset}`;
+        if (type)    url += `&audit_type=${type}`;
+        if (subject) url += `&subject=${encodeURIComponent(subject)}`;
+        if (port)    url += `&port_node=${port}`;
+
+        const tbody = document.getElementById('history-tbody');
+        tbody.innerHTML = '<tr><td colspan="11" class="loading">Cargando...</td></tr>';
+
+        try {
+            const res  = await fetch(url);
+            const data = await res.json();
+
+            document.getElementById('result-count').textContent =
+                data.length > 0 ? `${data.length} registros` : 'Sin resultados';
+
+            if (!data.length) {
+                tbody.innerHTML = '<tr><td colspan="11" class="empty">No hay auditorías registradas aún.</td></tr>';
+                return;
+            }
+
+            const rows = data.map(row => {
+                const date      = new Date(row.created_at).toLocaleString('es-CO', {timeZone:'America/Bogota'});
+                const typeClass = row.audit_type === 'VESSEL' ? 'vessel' : 'port';
+                const typeIcon  = row.audit_type === 'VESSEL' ? '🛳' : '⚓';
+                const riskClass = row.risk_level || 'LOW';
+
+                const sigHtml = row.has_signature
+                    ? '<span class="sig-badge"><i data-lucide="shield-check" style="width:11px"></i></span>'
+                    : '<span class="sig-badge no">—</span>';
+                const hilHtml = row.is_human_verified
+                    ? '<span style="color:var(--green);font-size:0.7rem;font-weight:700">✓</span>'
+                    : '<span style="color:#334155;font-size:0.65rem">—</span>';
+
+                const safeName = row.subject_name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+                return `<tr>
+                    <td class="name">${row.subject_name}</td>
+                    <td><span class="type-badge ${typeClass}">${typeIcon} ${row.audit_type}</span></td>
+                    <td style="font-size:0.7rem;color:#64748b;font-family:monospace">${portLabel(row.port_node)}</td>
+                    <td>${renderBerth(row)}</td>
+                    <td><span class="risk-badge ${riskClass}">${riskClass}</span></td>
+                    <td style="text-align:right;font-family:monospace;font-size:0.72rem">$${Math.round(row.dnd_daily).toLocaleString()}</td>
+                    <td style="text-align:right;font-family:monospace;font-size:0.72rem;color:var(--green)">$${Math.round(row.savings).toLocaleString()}</td>
+                    <td style="text-align:center">${hilHtml}</td>
+                    <td style="text-align:center">${sigHtml}</td>
+                    <td style="font-size:0.65rem;color:#475569;white-space:nowrap">${date}</td>
+                    <td>
+                        <div class="actions-cell">
+                            <button class="btn-icon btn-view"   onclick="viewPdf('${row.id}','${safeName}',this)" title="Ver PDF"><i data-lucide="eye" style="width:12px"></i></button>
+                            <button class="btn-icon btn-pdf"    onclick="downloadPdf('${row.id}',this)"           title="Descargar"><i data-lucide="download" style="width:12px"></i></button>
+                            <button class="btn-icon btn-delete" onclick="deleteAudit('${row.id}',this)"           title="Eliminar"><i data-lucide="trash-2" style="width:12px"></i></button>
+                        </div>
+                    </td>
+                </tr>`;
+            });
+
+            tbody.innerHTML = rows.join('');
+            lucide.createIcons();
+            renderPagination(data.length);
+
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="11" class="empty">Error: ${e.message}</td></tr>`;
+        }
+    }
+
+    async function downloadPdf(auditId, btn) {
+        btn.disabled = true;
+        try {
+            const res = await fetch(`${API}/api/history/${auditId}/pdf`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const blob = await res.blob();
+            const url  = URL.createObjectURL(blob);
+            const a    = document.createElement('a');
+            a.href = url; a.download = `ARHIA_${auditId}.pdf`;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a); URL.revokeObjectURL(url);
+        } catch (e) { alert('Error: ' + e.message); }
+        btn.disabled = false;
+    }
+
+    let currentPdfAuditId = null;
+    let currentPdfBlobUrl = null;
+
+    async function viewPdf(auditId, subjectName, btn) {
+        btn.disabled = true;
+        try {
+            const res = await fetch(`${API}/api/history/${auditId}/pdf`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const blob = await res.blob();
+            if (currentPdfBlobUrl) URL.revokeObjectURL(currentPdfBlobUrl);
+            currentPdfBlobUrl  = URL.createObjectURL(blob);
+            currentPdfAuditId  = auditId;
+            document.getElementById('pdf-modal-title').textContent = `CERTIFICADO ARHIA — ${subjectName}`;
+            document.getElementById('pdf-modal-iframe').src = currentPdfBlobUrl;
+            document.getElementById('pdf-modal').classList.add('open');
+        } catch (e) { alert('Error: ' + e.message); }
+        btn.disabled = false;
+    }
+
+    function closePdfModal() {
+        document.getElementById('pdf-modal').classList.remove('open');
+        document.getElementById('pdf-modal-iframe').src = '';
+    }
+
+    async function downloadCurrentPdf() {
+        if (!currentPdfBlobUrl || !currentPdfAuditId) return;
+        const a = document.createElement('a');
+        a.href = currentPdfBlobUrl; a.download = `ARHIA_${currentPdfAuditId}.pdf`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    async function deleteAudit(auditId, btn) {
+        if (!confirm('¿Eliminar esta auditoría?')) return;
+        btn.disabled = true;
+        try {
+            const res = await fetch(`${API}/api/history/${auditId}`, {
+                method: 'DELETE', headers: { 'X-API-Key': OPERATOR_KEY }
+            });
+            if (res.ok) { loadHistory(currentOffset); loadStats(); }
+            else { alert('Error: ' + res.status); btn.disabled = false; }
+        } catch (e) { alert('Error: ' + e.message); btn.disabled = false; }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePdfModal(); });
+
+    function renderPagination(count) {
+        const pg = document.getElementById('pagination');
+        pg.innerHTML = '';
+        if (currentOffset > 0) {
+            const prev = document.createElement('button');
+            prev.className = 'page-btn'; prev.textContent = '← Anterior';
+            prev.onclick = () => loadHistory(currentOffset - PAGE_SIZE);
+            pg.appendChild(prev);
+        }
+        if (count === PAGE_SIZE) {
+            const next = document.createElement('button');
+            next.className = 'page-btn'; next.textContent = 'Siguiente →';
+            next.onclick = () => loadHistory(currentOffset + PAGE_SIZE);
+            pg.appendChild(next);
+        }
+    }
+
+    loadStats();
+    loadHistory();
+    setInterval(loadStats, 30000);
+</script>
+</body>
+</html>

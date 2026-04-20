@@ -1,0 +1,75 @@
+{
+  "MAP": {
+    "pentagon_radius_deg": 0.6
+  },
+  "AIS_MODE": "demo",
+  "AIS_API_KEY": "2ed7cab349f13715ae3d1addb64cf0d8a624a6a8",
+  "OPERATOR_API_KEY": "7c7a7880bdaac88980eb8b1ede62b6d083c0ecb86e13336ce395ecc903b3e5a4",
+  "AUTONOMY_LEVEL": 1,
+  "N4_MODE": "live",
+  "PORT_CONFIG": {
+    "default_port": "SPRBAQ",
+    "jurisdiction_mapping": {
+      "SPRBAQ": "CO",
+      "SPRC": "CO",
+      "SPRBUN": "CO",
+      "SPSM": "CO",
+      "TCBUEN": "CO"
+    }
+  },
+  "ARHIA_POLICIES": {
+    "enabled": true,
+    "policy_engine": "opa_rego",
+    "jurisdiction_autonomy": {
+      "SPRBAQ": {
+        "max_autonomy": 2,
+        "phase": "pilot"
+      },
+      "SPRC": {
+        "max_autonomy": 3,
+        "phase": "production"
+      },
+      "SPRBUN": {
+        "max_autonomy": 2,
+        "phase": "pilot"
+      },
+      "SPSM": {
+        "max_autonomy": 2,
+        "phase": "pilot"
+      },
+      "TCBUEN": {
+        "max_autonomy": 2,
+        "phase": "pilot"
+      }
+    }
+  },
+  "DND_RATE": {
+    "currency": "USD",
+    "trm_cop_per_usd": 4200,
+    "demurrage_per_day_usd": 130,
+    "detention_per_day_usd": 75
+  },
+  "DEMO_VESSELS": {
+    "speed_multiplier": 4.0,
+    "speed_ranges": {
+      "holding": {
+        "min": 0.0,
+        "max": 0.5
+      },
+      "slow": {
+        "min": 0.5,
+        "max": 5.0
+      },
+      "normal": {
+        "min": 5.0,
+        "max": 12.0
+      },
+      "fast": {
+        "min": 12.0,
+        "max": 20.0
+      }
+    },
+    "update_interval_seconds": 2,
+    "enable_movement_simulation": true
+  }
+}

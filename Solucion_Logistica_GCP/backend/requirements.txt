@@ -1,0 +1,2 @@
+# Las dependencias están en la raíz del proyecto: ../../requirements.txt
+# Para instalar desde aquí: pip install -r ../../requirements.txt

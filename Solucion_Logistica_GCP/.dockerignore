@@ -1,0 +1,13 @@
+# Excluir del build context de Docker
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+*.db
+*.db-journal
+logs/
+.env
+.vscode/
+docs/
+*.md
+*.docx
+frontend/

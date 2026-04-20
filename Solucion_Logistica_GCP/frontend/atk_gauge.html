@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARHIA ATK — Governance Gauge</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #020617;
+            --card: #0f172a;
+            --border: #1e293b;
+            --cyan: #00f2ff;
+            --green: #00ff99;
+            --yellow: #f59e0b;
+            --red: #ff3e3e;
+            --orange: #f97316;
+            --purple: #a855f7;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: #fff;
+            font-family: 'Inter', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 16px 32px;
+            background: rgba(15,23,42,0.9);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        header h1 {
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--cyan);
+        }
+        .back-btn {
+            display: flex; align-items: center; gap: 6px;
+            text-decoration: none; color: #64748b;
+            font-size: 0.75rem; font-weight: 600;
+            border: 1px solid var(--border);
+            padding: 6px 12px; border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .back-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            padding: 32px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* ── GAUGE CARD ── */
+        .gauge-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .gauge-title {
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #475569;
+        }
+
+        /* SVG Gauge */
+        .gauge-wrap { position: relative; width: 260px; height: 160px; }
+
+        .gauge-svg { width: 260px; height: 160px; }
+
+        .gauge-value-label {
+            position: absolute;
+            bottom: 0; left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+        }
+        .gauge-outcome {
+            font-size: 1.4rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .gauge-sub {
+            font-size: 0.65rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        /* Outcome colors */
+        .outcome-permit   { color: var(--green); }
+        .outcome-audit    { color: var(--cyan); }
+        .outcome-modify   { color: var(--yellow); }
+        .outcome-escalate { color: var(--orange); }
+        .outcome-suspend  { color: var(--purple); }
+        .outcome-deny     { color: var(--red); }
+
+        /* ── FORM CARD ── */
+        .form-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-card h2 {
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin-bottom: 4px;
+        }
+
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .field input, .field select {
+            background: #0a1628;
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .field input:focus, .field select:focus { border-color: var(--cyan); }
+
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .eval-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--cyan);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 4px;
+        }
+        .eval-btn:hover { background: #fff; }
+        .eval-btn:disabled { background: var(--border); color: #334155; cursor: not-allowed; }
+
+        /* ── CASCADE TABLE ── */
+        .cascade-card {
+            grid-column: span 2;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+        }
+
+        .cascade-card h2 {
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #475569;
+            margin-bottom: 20px;
+        }
+
+        .cascade-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .cascade-item {
+            background: #0a1628;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .cascade-item.active-permit   { border-color: var(--green);  background: rgba(0,255,153,0.05); }
+        .cascade-item.active-audit    { border-color: var(--cyan);   background: rgba(0,242,255,0.05); }
+        .cascade-item.active-modify   { border-color: var(--yellow); background: rgba(245,158,11,0.05); }
+        .cascade-item.active-escalate { border-color: var(--orange); background: rgba(249,115,22,0.05); }
+        .cascade-item.active-suspend  { border-color: var(--purple); background: rgba(168,85,247,0.05); }
+        .cascade-item.active-deny     { border-color: var(--red);    background: rgba(255,62,62,0.05); }
+
+        .cascade-name {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .cascade-result {
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        /* ── MESSAGES ── */
+        .messages-card {
+            grid-column: span 2;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+        }
+        .messages-card h2 {
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #475569;
+            margin-bottom: 16px;
+        }
+        .msg-list { display: flex; flex-direction: column; gap: 8px; }
+        .msg-entry {
+            padding: 10px 14px;
+            border-left: 3px solid var(--border);
+            font-size: 0.75rem;
+            color: #64748b;
+            font-family: 'JetBrains Mono', monospace;
+            background: #0a1628;
+            border-radius: 0 6px 6px 0;
+        }
+        .msg-entry.warn { border-color: var(--orange); color: #fdba74; }
+        .msg-entry.info { border-color: var(--cyan);   color: #7dd3fc; }
+        .msg-entry.ok   { border-color: var(--green);  color: #86efac; }
+
+        /* ── PRESETS ── */
+        .presets {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .preset-btn {
+            padding: 5px 12px;
+            background: #0a1628;
+            border: 1px solid var(--border);
+            color: #64748b;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .preset-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+        @media (max-width: 768px) {
+            main { grid-template-columns: 1fr; padding: 16px; }
+            .cascade-card, .messages-card { grid-column: span 1; }
+            .cascade-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>⚡ ARHIA ATK — Governance Gauge</h1>
+    <a href="index.html" class="back-btn">
+        <i data-lucide="arrow-left" style="width:14px"></i> Volver al Dashboard
+    </a>
+</header>
+
+<main>
+
+    <!-- GAUGE -->
+    <div class="gauge-card">
+        <div class="gauge-title">DECISIÓN ATK — AUTONOMÍA AGÉNTICA</div>
+
+        <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 260 160">
+                <!-- Background arc -->
+                <path d="M 20 140 A 110 110 0 0 1 240 140" fill="none" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+
+                <!-- Colored segments (6 outcomes) -->
+                <!-- DENY (0°-30°) -->
+                <path id="seg-deny"    d="M 20 140 A 110 110 0 0 1 55 57"   fill="none" stroke="#ff3e3e33" stroke-width="18" stroke-linecap="butt"/>
+                <!-- SUSPEND (30°-60°) -->
+                <path id="seg-suspend" d="M 55 57 A 110 110 0 0 1 110 22"  fill="none" stroke="#a855f733" stroke-width="18" stroke-linecap="butt"/>
+                <!-- ESCALATE (60°-90°) -->
+                <path id="seg-escalate" d="M 110 22 A 110 110 0 0 1 150 22" fill="none" stroke="#f9731633" stroke-width="18" stroke-linecap="butt"/>
+                <!-- MODIFY (90°-120°) -->
+                <path id="seg-modify"  d="M 150 22 A 110 110 0 0 1 205 57"  fill="none" stroke="#f59e0b33" stroke-width="18" stroke-linecap="butt"/>
+                <!-- AUDIT (120°-150°) -->
+                <path id="seg-audit"   d="M 205 57 A 110 110 0 0 1 240 140" fill="none" stroke="#00f2ff33" stroke-width="18" stroke-linecap="butt"/>
+
+                <!-- Active arc (filled) -->
+                <path id="gauge-arc" d="M 20 140 A 110 110 0 0 1 240 140" fill="none" stroke="#1e293b" stroke-width="18" stroke-linecap="round"
+                      stroke-dasharray="345" stroke-dashoffset="345"/>
+
+                <!-- Needle -->
+                <line id="gauge-needle" x1="130" y1="140" x2="130" y2="40"
+                      stroke="#fff" stroke-width="2.5" stroke-linecap="round"
+                      transform="rotate(0, 130, 140)"/>
+                <circle cx="130" cy="140" r="6" fill="#fff"/>
+
+                <!-- Labels -->
+                <text x="14"  y="155" fill="#ff3e3e" font-size="9" font-weight="800">DENY</text>
+                <text x="42"  y="50"  fill="#a855f7" font-size="9" font-weight="800">SUS</text>
+                <text x="95"  y="18"  fill="#f97316" font-size="9" font-weight="800">ESC</text>
+                <text x="148" y="18"  fill="#f59e0b" font-size="9" font-weight="800">MOD</text>
+                <text x="196" y="50"  fill="#00f2ff" font-size="9" font-weight="800">AUD</text>
+                <text x="218" y="155" fill="#00ff99" font-size="9" font-weight="800">PERMIT</text>
+            </svg>
+
+            <div class="gauge-value-label">
+                <div class="gauge-outcome outcome-permit" id="gauge-outcome-text">—</div>
+                <div class="gauge-sub" id="gauge-sub-text">Esperando evaluación</div>
+            </div>
+        </div>
+
+        <!-- Autonomy level indicator -->
+        <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-size:0.65rem;color:#475569;text-transform:uppercase;letter-spacing:1px">Nivel Autonomía:</span>
+            <div style="display:flex;gap:4px" id="autonomy-dots">
+                <div style="width:10px;height:10px;border-radius:50%;background:#1e293b" id="dot-0"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#1e293b" id="dot-1"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#1e293b" id="dot-2"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#1e293b" id="dot-3"></div>
+            </div>
+            <span style="font-size:0.8rem;font-weight:800;color:#fff" id="autonomy-label">A?</span>
+        </div>
+
+        <div style="font-size:0.65rem;color:#334155;text-align:center" id="eval-time">— ms</div>
+    </div>
+
+    <!-- FORM -->
+    <div class="form-card">
+        <h2>Parámetros de Evaluación</h2>
+
+        <!-- Presets -->
+        <div>
+            <div style="font-size:0.6rem;color:#334155;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Escenarios rápidos</div>
+            <div class="presets">
+                <button class="preset-btn" onclick="loadPreset('low_risk')">🟢 Bajo riesgo</button>
+                <button class="preset-btn" onclick="loadPreset('medium_risk')">🟡 Riesgo medio</button>
+                <button class="preset-btn" onclick="loadPreset('high_risk')">🔴 Alto riesgo</button>
+                <button class="preset-btn" onclick="loadPreset('decommitment')">⚡ Decommitment</button>
+                <button class="preset-btn" onclick="loadPreset('decreto659')">🇨🇴 Decreto 659</button>
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>Agente ID</label>
+                <input id="f-agent" value="agent-cfo" />
+            </div>
+            <div class="field">
+                <label>Tipo de Acción</label>
+                <select id="f-action">
+                    <option value="recommend">recommend</option>
+                    <option value="decommitment">decommitment</option>
+                    <option value="auction">auction</option>
+                    <option value="calculate_gainshare">gainshare</option>
+                    <option value="purge_events">purge_events</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>VaR Exposure (USD)</label>
+                <input id="f-var" type="number" value="8000" />
+            </div>
+            <div class="field">
+                <label>Nivel requerido (0-3)</label>
+                <input id="f-level" type="number" min="0" max="3" value="1" />
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>Confiabilidad agente (0-1)</label>
+                <input id="f-reliability" type="number" step="0.01" min="0" max="1" value="0.88" />
+            </div>
+            <div class="field">
+                <label>Cache age (minutos)</label>
+                <input id="f-cache" type="number" value="5" />
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>Tipo de carga</label>
+                <select id="f-cargo">
+                    <option value="general">General</option>
+                    <option value="perishable">Perecedero</option>
+                    <option value="hazardous">Peligroso</option>
+                    <option value="flowers">Flores</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Dwell predicho (horas)</label>
+                <input id="f-dwell" type="number" value="48" />
+            </div>
+        </div>
+
+        <button class="eval-btn" id="eval-btn" onclick="evaluate()">
+            EVALUAR ACCIÓN
+        </button>
+    </div>
+
+    <!-- CASCADE -->
+    <div class="cascade-card">
+        <h2>Cascada de Políticas ATK</h2>
+        <div class="cascade-grid">
+            <div class="cascade-item" id="cas-cache_freshness">
+                <div class="cascade-name">POL-1 Cache Freshness</div>
+                <div class="cascade-result" id="cas-cache_freshness-val">—</div>
+            </div>
+            <div class="cascade-item" id="cas-autonomy">
+                <div class="cascade-name">POL-2 Autonomy</div>
+                <div class="cascade-result" id="cas-autonomy-val">—</div>
+            </div>
+            <div class="cascade-item" id="cas-decommitment">
+                <div class="cascade-name">POL-5 Decommitment</div>
+                <div class="cascade-result" id="cas-decommitment-val">—</div>
+            </div>
+            <div class="cascade-item" id="cas-var_governance">
+                <div class="cascade-name">POL-3/M1 VaR Gov.</div>
+                <div class="cascade-result" id="cas-var_governance-val">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div class="messages-card">
+        <h2>Mensajes del ATK</h2>
+        <div class="msg-list" id="msg-list">
+            <div class="msg-entry info">> Esperando evaluación...</div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+    lucide.createIcons();
+
+    const ATK_URL = 'http://localhost:8200/governance/evaluate';
+
+    // Outcome → needle angle (degrees from center, -90 to +90)
+    const OUTCOME_CONFIG = {
+        'deny':     { angle: -80, color: '#ff3e3e', class: 'outcome-deny',     label: 'DENY',    sub: 'Acción bloqueada por política' },
+        'suspend':  { angle: -50, color: '#a855f7', class: 'outcome-suspend',  label: 'SUSPEND', sub: 'Autonomía del agente suspendida' },
+        'escalate': { angle: -15, color: '#f97316', class: 'outcome-escalate', label: 'ESCALATE',sub: 'Requiere decisión humana' },
+        'modify':   { angle: 15,  color: '#f59e0b', class: 'outcome-modify',   label: 'MODIFY',  sub: 'Acción permitida con ajustes' },
+        'audit':    { angle: 50,  color: '#00f2ff', class: 'outcome-audit',    label: 'AUDIT',   sub: 'Permitido — requiere registro' },
+        'permit':   { angle: 80,  color: '#00ff99', class: 'outcome-permit',   label: 'PERMIT',  sub: 'Acción autorizada completamente' },
+    };
+
+    function setGauge(outcome, autonomyLevel, evalMs) {
+        const cfg = OUTCOME_CONFIG[outcome] || OUTCOME_CONFIG['permit'];
+
+        // Animate needle
+        const needle = document.getElementById('gauge-needle');
+        needle.style.transition = 'transform 0.8s cubic-bezier(0.4, 0, 0.2, 1)';
+        needle.setAttribute('transform', `rotate(${cfg.angle}, 130, 140)`);
+        needle.setAttribute('stroke', cfg.color);
+
+        // Update text
+        const outcomeEl = document.getElementById('gauge-outcome-text');
+        outcomeEl.textContent = cfg.label;
+        outcomeEl.className = `gauge-outcome ${cfg.class}`;
+        document.getElementById('gauge-sub-text').textContent = cfg.sub;
+        document.getElementById('eval-time').textContent = `${evalMs} ms`;
+
+        // Autonomy dots
+        for (let i = 0; i <= 3; i++) {
+            const dot = document.getElementById(`dot-${i}`);
+            dot.style.background = i <= autonomyLevel ? cfg.color : '#1e293b';
+        }
+        document.getElementById('autonomy-label').textContent = `A${autonomyLevel}`;
+        document.getElementById('autonomy-label').style.color = cfg.color;
+    }
+
+    function setCascade(cascadeResults) {
+        const policies = ['cache_freshness', 'autonomy', 'decommitment', 'var_governance'];
+        policies.forEach(pol => {
+            const result = cascadeResults[pol] || '—';
+            const item = document.getElementById(`cas-${pol}`);
+            const val  = document.getElementById(`cas-${pol}-val`);
+
+            // Remove all active classes
+            item.className = 'cascade-item';
+            if (result !== '—') item.classList.add(`active-${result}`);
+
+            val.textContent = result.toUpperCase();
+            const cfg = OUTCOME_CONFIG[result];
+            val.style.color = cfg ? cfg.color : '#475569';
+        });
+    }
+
+    function setMessages(messages) {
+        const list = document.getElementById('msg-list');
+        if (!messages || messages.length === 0) {
+            list.innerHTML = '<div class="msg-entry ok">> Sin alertas — acción dentro de política</div>';
+            return;
+        }
+        list.innerHTML = messages.map(m => {
+            const cls = m.includes('DENY') || m.includes('blocked') ? 'warn' :
+                        m.includes('Boundary') || m.includes('Marginal') ? 'warn' : 'info';
+            return `<div class="msg-entry ${cls}">> ${m}</div>`;
+        }).join('');
+    }
+
+    async function evaluate() {
+        const btn = document.getElementById('eval-btn');
+        btn.disabled = true;
+        btn.textContent = 'EVALUANDO...';
+
+        const payload = {
+            agent_id:               document.getElementById('f-agent').value,
+            action_type:            document.getElementById('f-action').value,
+            var_exposure:           parseFloat(document.getElementById('f-var').value) || 0,
+            required_level:         parseInt(document.getElementById('f-level').value) || 0,
+            agent_reliability_score: parseFloat(document.getElementById('f-reliability').value) || 0.85,
+            cache_age_minutes:      parseFloat(document.getElementById('f-cache').value) || 0,
+            cargo_type:             document.getElementById('f-cargo').value,
+            predicted_dwell_hours:  parseFloat(document.getElementById('f-dwell').value) || 0,
+        };
+
+        try {
+            const res = await fetch(ATK_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            setGauge(data.outcome, data.effective_autonomy || 0, data.evaluation_ms || 0);
+            setCascade(data.cascade_results || {});
+            setMessages(data.messages || []);
+
+        } catch (e) {
+            document.getElementById('gauge-outcome-text').textContent = 'ERROR';
+            document.getElementById('gauge-outcome-text').className = 'gauge-outcome outcome-deny';
+            document.getElementById('gauge-sub-text').textContent = e.message;
+            setMessages([`Error conectando al ATK: ${e.message}`, 'Verifica que el servidor ARHIA HFL esté corriendo en puerto 8200']);
+        }
+
+        btn.disabled = false;
+        btn.textContent = 'EVALUAR ACCIÓN';
+    }
+
+    // Presets
+    const PRESETS = {
+        low_risk: {
+            agent: 'agent-sae', action: 'recommend', var: 3000,
+            level: 1, reliability: 0.92, cache: 5, cargo: 'general', dwell: 48
+        },
+        medium_risk: {
+            agent: 'agent-ban', action: 'recommend', var: 18000,
+            level: 2, reliability: 0.82, cache: 12, cargo: 'perishable', dwell: 72
+        },
+        high_risk: {
+            agent: 'agent-cfo', action: 'recommend', var: 45000,
+            level: 3, reliability: 0.65, cache: 20, cargo: 'hazardous', dwell: 110
+        },
+        decommitment: {
+            agent: 'agent-pricing', action: 'decommitment', var: 12000,
+            level: 2, reliability: 0.88, cache: 3, cargo: 'general', dwell: 60
+        },
+        decreto659: {
+            agent: 'agent-sla', action: 'recommend', var: 5000,
+            level: 1, reliability: 0.90, cache: 8, cargo: 'flowers', dwell: 30
+        },
+    };
+
+    function loadPreset(name) {
+        const p = PRESETS[name];
+        if (!p) return;
+        document.getElementById('f-agent').value       = p.agent;
+        document.getElementById('f-action').value      = p.action;
+        document.getElementById('f-var').value         = p.var;
+        document.getElementById('f-level').value       = p.level;
+        document.getElementById('f-reliability').value = p.reliability;
+        document.getElementById('f-cache').value       = p.cache;
+        document.getElementById('f-cargo').value       = p.cargo;
+        document.getElementById('f-dwell').value       = p.dwell;
+    }
+</script>
+</body>
+</html>

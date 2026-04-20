@@ -1,0 +1,39 @@
+# Base de datos local
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Clave privada ECDSA — NO compartir
+.arhia_key.pem
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Logs
+logs/*.log
+
+# Variables de entorno con secretos
+# .env  ← se incluye porque tiene la API key de Gemini
+
+# Docker volumes
+mysql_data/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/settings.json
+*.swp
